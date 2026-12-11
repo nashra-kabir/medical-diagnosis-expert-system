@@ -48,3 +48,12 @@ The system is intended as a decision-support prototype and will not replace prof
 ## 8. Project Status
 
 Initial planning, problem identification, and system architecture design.
+
+## 9. Running the Application
+
+From the repository root, install the dependencies and start the Streamlit app:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m streamlit run src/app.py
+```
