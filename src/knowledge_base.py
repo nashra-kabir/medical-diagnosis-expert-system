@@ -1,18 +1,120 @@
+"""
+knowledge_base.py
+Encodes medical domain knowledge using structured production rules,
+symptom weights, and patient history risk modifiers.
+"""
 
-# MEDICAL KNOWLEDGE BASE
-# Initial educational prototype
+SYMPTOMS_CATALOG = [
+    "fever",
+    "high_fever",
+    "cough",
+    "dry_cough",
+    "productive_cough",
+    "shortness_of_breath",
+    "chest_pain",
+    "fatigue",
+    "body_aches",
+    "sore_throat",
+    "runny_nose",
+    "loss_of_taste_or_smell",
+    "headache",
+    "nausea",
+    "excessive_thirst",
+    "frequent_urination",
+    "unexplained_weight_loss",
+    "blurred_vision",
+    "wheezing",
+    "chest_tightness",
+]
 
-# Each pattern contains required symptoms
-# and an explanation of the match.
+MEDICAL_HISTORY_CATALOG = [
+    "smoking",
+    "hypertension",
+    "family_history_diabetes",
+    "allergies",
+    "immunocompromised",
+    "recent_travel",
+    "obesity",
+    "chronic_lung_disease",
+]
 
-MEDICAL_KNOWLEDGE = {
-    "respiratory_symptom_pattern": {
-        "required_symptoms": ["cough", "sore_throat"],
-        "description": "Patient has cough and sore throat."
+# Production Rules: IF (symptoms + history) THEN (diagnosis + confidence + action)
+DIAGNOSIS_RULES = [
+    {
+        "rule_id": "R01",
+        "disease": "Pneumonia",
+        "category": "Respiratory Infection",
+        "primary_symptoms": ["high_fever", "productive_cough", "shortness_of_breath"],
+        "secondary_symptoms": ["chest_pain", "fatigue", "body_aches"],
+        "risk_factors": ["smoking", "immunocompromised", "chronic_lung_disease"],
+        "base_confidence": 0.70,
+        "urgency": "High",
+        "recommendation": "Order a Chest X-ray, CBC, and pulse oximetry. Consider empirical antibiotic therapy.",
     },
-
-    "fever_headache_pattern": {
-        "required_symptoms": ["fever", "headache"],
-        "description": "Patient has fever and headache."
-    }
-}
+    {
+        "rule_id": "R02",
+        "disease": "COVID-19",
+        "category": "Viral Respiratory Infection",
+        "primary_symptoms": ["fever", "dry_cough", "loss_of_taste_or_smell"],
+        "secondary_symptoms": ["fatigue", "shortness_of_breath", "sore_throat", "body_aches"],
+        "risk_factors": ["recent_travel", "immunocompromised", "obesity"],
+        "base_confidence": 0.75,
+        "urgency": "Moderate-High",
+        "recommendation": "Administer RT-PCR or rapid antigen test. Advise patient isolation and monitor SpO2 levels.",
+    },
+    {
+        "rule_id": "R03",
+        "disease": "Influenza (Seasonal Flu)",
+        "category": "Viral Infection",
+        "primary_symptoms": ["high_fever", "body_aches", "fatigue"],
+        "secondary_symptoms": ["dry_cough", "headache", "sore_throat"],
+        "risk_factors": ["immunocompromised"],
+        "base_confidence": 0.65,
+        "urgency": "Low-Moderate",
+        "recommendation": "Recommend rest, hydration, and antipyretics. Consider antiviral therapy (Oseltamivir) if within 48 hours of onset.",
+    },
+    {
+        "rule_id": "R04",
+        "disease": "Acute Bronchial Asthma Exacerbation",
+        "category": "Chronic Respiratory",
+        "primary_symptoms": ["wheezing", "shortness_of_breath", "chest_tightness"],
+        "secondary_symptoms": ["dry_cough"],
+        "risk_factors": ["allergies", "smoking", "chronic_lung_disease"],
+        "base_confidence": 0.75,
+        "urgency": "High",
+        "recommendation": "Perform peak flow measurement. Administer short-acting beta-agonist (albuterol) nebulization.",
+    },
+    {
+        "rule_id": "R05",
+        "disease": "Type 2 Diabetes Mellitus",
+        "category": "Endocrine / Metabolic",
+        "primary_symptoms": ["excessive_thirst", "frequent_urination", "unexplained_weight_loss"],
+        "secondary_symptoms": ["fatigue", "blurred_vision"],
+        "risk_factors": ["family_history_diabetes", "obesity", "hypertension"],
+        "base_confidence": 0.72,
+        "urgency": "Moderate",
+        "recommendation": "Order Fasting Plasma Glucose (FPG) and HbA1c blood tests. Schedule nutritional counseling.",
+    },
+    {
+        "rule_id": "R06",
+        "disease": "Acute Myocardial Infarction (Suspected)",
+        "category": "Cardiovascular Emergency",
+        "primary_symptoms": ["chest_pain", "shortness_of_breath"],
+        "secondary_symptoms": ["nausea", "fatigue"],
+        "risk_factors": ["hypertension", "smoking", "obesity"],
+        "base_confidence": 0.68,
+        "urgency": "CRITICAL",
+        "recommendation": "IMMEDIATE 12-lead ECG and serum Troponin levels. Initiate emergency cardiac protocol.",
+    },
+    {
+        "rule_id": "R07",
+        "disease": "Common Cold (Viral Rhinitis)",
+        "category": "Upper Respiratory",
+        "primary_symptoms": ["runny_nose", "sore_throat"],
+        "secondary_symptoms": ["cough", "headache"],
+        "risk_factors": [],
+        "base_confidence": 0.65,
+        "urgency": "Low",
+        "recommendation": "Symptomatic relief with fluids, saline nasal spray, and throat lozenges. Antibiotics are not indicated.",
+    },
+]
