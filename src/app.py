@@ -79,16 +79,18 @@ def main():
 
         st.header("2. Presenting Symptoms")
         selected_symptoms = st.multiselect(
-            "Select observed symptoms:",
-            options=SYMPTOMS_CATALOG,
+            f"Select observed symptoms ({len(SYMPTOMS_CATALOG)} available):",
+            options=sorted(SYMPTOMS_CATALOG),
             format_func=format_label,
+            placeholder="Type to search symptoms (e.g., Fever, Flank Pain)...",
         )
 
         st.header("3. Medical History")
         selected_history = st.multiselect(
-            "Select relevant medical history:",
-            options=MEDICAL_HISTORY_CATALOG,
+            f"Select relevant medical history ({len(MEDICAL_HISTORY_CATALOG)} available):",
+            options=sorted(MEDICAL_HISTORY_CATALOG),
             format_func=format_label,
+            placeholder="Type to search risk factors..."
         )
 
         diagnose_btn = st.button("Run Inference Engine", type="primary", use_container_width=True)
@@ -187,8 +189,17 @@ def main():
 
     with tab_kb:
         st.subheader("Encoded Production Rules (Knowledge Base)")
-        st.write(f"Total Rules Loaded: **{len(DIAGNOSIS_RULES)}**")
-        for r in DIAGNOSIS_RULES:
+        categories = ["All Categories"] + sorted({r["category"] for r in DIAGNOSIS_RULES})
+        selected_cat = st.selectbox("Filter rules by medical specialty:", categories)
+        
+        filtered_rules = (
+          DIAGNOSIS_RULES
+          if selected_cat == "All Categories"
+          else [r for r in DIAGNOSIS_RULES if r["category"] == selected_cat]
+        )
+        
+        st.write(f"Showing **{len(filtered_rules)}** of **{len(DIAGNOSIS_RULES)}** total rules:")
+        for r in filtered_rules:
             with st.expander(f"[{r['rule_id']}] IF symptoms match -> THEN {r['disease']}"):
                 st.json(r)
 
