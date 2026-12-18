@@ -51,9 +51,12 @@ Initial planning, problem identification, and system architecture design.
 
 ## 9. Running the Application
 
-From the repository root, install the dependencies and start the Streamlit app:
+From the repository root, create or activate the virtual environment, install the dependencies,
+and start the Streamlit app:
 
 ```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m streamlit run src/app.py
 ```

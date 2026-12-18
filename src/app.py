@@ -1,15 +1,57 @@
 """
 app.py
-Streamlit Frontend for the Medical Diagnosis Expert System.
+Streamlit Frontend for the Medical Diagnosis Expert System
+with Persistent CSV Diagnosis History Logging.
 """
 
+import csv
+import os
+from datetime import datetime
 import streamlit as st
 from knowledge_base import SYMPTOMS_CATALOG, MEDICAL_HISTORY_CATALOG, DIAGNOSIS_RULES
 from inference_engine import WorkingMemory, ForwardChainingEngine
 
+HISTORY_FILE = "diagnosis_history.csv"
+
 
 def format_label(text: str) -> str:
     return text.replace("_", " ").title()
+
+
+def save_to_history(wm: WorkingMemory, top_result):
+    """Appends a confirmed diagnosis record to a local CSV file."""
+    file_exists = os.path.isfile(HISTORY_FILE)
+    with open(HISTORY_FILE, mode="a", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        if not file_exists:
+            writer.writerow([
+                "Timestamp",
+                "Patient ID",
+                "Age",
+                "Symptoms",
+                "Medical History",
+                "Top Diagnosis",
+                "Confidence (%)",
+                "Urgency",
+            ])
+        writer.writerow([
+            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            wm.patient_name,
+            wm.age,
+            ", ".join(format_label(s) for s in wm.symptoms),
+            ", ".join(format_label(h) for h in wm.medical_history) or "None",
+            top_result.disease,
+            top_result.confidence,
+            top_result.urgency,
+        ])
+
+
+def load_history():
+    """Reads saved diagnosis records from the CSV file."""
+    if not os.path.isfile(HISTORY_FILE):
+        return []
+    with open(HISTORY_FILE, mode="r", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
 
 
 def main():
@@ -37,16 +79,18 @@ def main():
 
         st.header("2. Presenting Symptoms")
         selected_symptoms = st.multiselect(
-            "Select observed symptoms:",
-            options=SYMPTOMS_CATALOG,
+            f"Select observed symptoms ({len(SYMPTOMS_CATALOG)} available):",
+            options=sorted(SYMPTOMS_CATALOG),
             format_func=format_label,
+            placeholder="Type to search symptoms (e.g., Fever, Flank Pain)...",
         )
 
         st.header("3. Medical History")
         selected_history = st.multiselect(
-            "Select relevant medical history:",
-            options=MEDICAL_HISTORY_CATALOG,
+            f"Select relevant medical history ({len(MEDICAL_HISTORY_CATALOG)} available):",
+            options=sorted(MEDICAL_HISTORY_CATALOG),
             format_func=format_label,
+            placeholder="Type to search risk factors..."
         )
 
         diagnose_btn = st.button("Run Inference Engine", type="primary", use_container_width=True)
@@ -58,10 +102,13 @@ def main():
     for h in selected_history:
         wm.assert_fact("history", h)
 
-    # Main Workspace Tabs
-    tab_diag, tab_wm, tab_kb = st.tabs(
-        ["Differential Diagnosis", "Working Memory State", "Knowledge Base Rules"]
-    )
+    # Main Workspace Tabs (Added Tab 4: Diagnosis History)
+    tab_diag, tab_hist, tab_wm, tab_kb = st.tabs([
+        "Differential Diagnosis",
+        "Diagnosis History",
+        "Working Memory State",
+        "Knowledge Base Rules",
+    ])
 
     with tab_diag:
         if not selected_symptoms:
@@ -76,7 +123,13 @@ def main():
                     "Gather additional clinical symptoms or broaden examination."
                 )
             else:
-                st.subheader(f"Differential Diagnosis Results for {wm.patient_name} (Age: {wm.age})")
+                col_title, col_save = st.columns([3, 1])
+                col_title.subheader(f"Differential Diagnosis Results for {wm.patient_name} (Age: {wm.age})")
+
+                # Button to save top diagnosis to CSV history
+                if col_save.button("💾 Save Diagnosis to History", use_container_width=True):
+                    save_to_history(wm, diagnoses[0])
+                    st.success(f"Saved {wm.patient_name}'s diagnosis ({diagnoses[0].disease}) to history!")
 
                 for idx, res in enumerate(diagnoses, start=1):
                     urgency_color = {
@@ -100,6 +153,28 @@ def main():
                         with st.expander("View Explanation Facility (Inference Trace)"):
                             st.markdown(res.reasoning_trace)
 
+    with tab_hist:
+        st.subheader("Saved Patient Diagnosis Log")
+        records = load_history()
+
+        if not records:
+            st.info("No diagnoses saved yet. Run a diagnosis and click 'Save Diagnosis to History'.")
+        else:
+            st.dataframe(records, use_container_width=True)
+
+            col_dl, col_clr = st.columns([1, 1])
+            with open(HISTORY_FILE, "rb") as f:
+                col_dl.download_button(
+                    label="⬇️ Download History as CSV",
+                    data=f,
+                    file_name="patient_diagnosis_history.csv",
+                    mime="text/csv",
+                )
+
+            if col_clr.button("🗑️ Clear History Log"):
+                os.remove(HISTORY_FILE)
+                st.rerun()
+
     with tab_wm:
         st.subheader("Current Working Memory Facts")
         st.write("Facts currently asserted into the inference engine:")
@@ -114,8 +189,17 @@ def main():
 
     with tab_kb:
         st.subheader("Encoded Production Rules (Knowledge Base)")
-        st.write(f"Total Rules Loaded: **{len(DIAGNOSIS_RULES)}**")
-        for r in DIAGNOSIS_RULES:
+        categories = ["All Categories"] + sorted({r["category"] for r in DIAGNOSIS_RULES})
+        selected_cat = st.selectbox("Filter rules by medical specialty:", categories)
+        
+        filtered_rules = (
+          DIAGNOSIS_RULES
+          if selected_cat == "All Categories"
+          else [r for r in DIAGNOSIS_RULES if r["category"] == selected_cat]
+        )
+        
+        st.write(f"Showing **{len(filtered_rules)}** of **{len(DIAGNOSIS_RULES)}** total rules:")
+        for r in filtered_rules:
             with st.expander(f"[{r['rule_id']}] IF symptoms match -> THEN {r['disease']}"):
                 st.json(r)
 
