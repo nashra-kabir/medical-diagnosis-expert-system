@@ -8,6 +8,7 @@ import csv
 import os
 from datetime import datetime
 import streamlit as st
+from fpdf import FPDF
 from knowledge_base import SYMPTOMS_CATALOG, MEDICAL_HISTORY_CATALOG, DIAGNOSIS_RULES
 from inference_engine import WorkingMemory, ForwardChainingEngine
 
@@ -54,6 +55,28 @@ def load_history():
         return list(csv.DictReader(f))
 
 
+def generate_diagnosis_pdf(wm, diagnoses):
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 16)
+    pdf.cell(pdf.epw, 10, "MedLogic AI - Diagnosis Report", align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(5)
+
+    pdf.set_font("Helvetica", "", 11)
+    pdf.cell(pdf.epw, 8, f"Patient: {wm.patient_name}  |  Age: {wm.age}", new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(pdf.epw, 7, f"Symptoms: {', '.join(format_label(s) for s in wm.symptoms)}")
+    pdf.multi_cell(pdf.epw, 7, f"Medical History: {', '.join(format_label(h) for h in wm.medical_history) or 'None'}")
+    pdf.ln(5)
+
+    for idx, res in enumerate(diagnoses, start=1):
+        pdf.set_font("Helvetica", "B", 12)
+        pdf.cell(pdf.epw, 8, f"#{idx} {res.disease} ({res.confidence}% - Urgency: {res.urgency})", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("Helvetica", "", 10)
+        pdf.multi_cell(pdf.epw, 6, f"Action: {res.recommendation}")
+        pdf.ln(3)
+
+    return bytes(pdf.output())
+
 def main():
     st.set_page_config(
         page_title="MedLogic AI | Clinical Expert System",
@@ -93,7 +116,7 @@ def main():
             placeholder="Type to search risk factors..."
         )
 
-        diagnose_btn = st.button("Run Inference Engine", type="primary", use_container_width=True)
+        diagnose_btn = st.button("Diagnose Patient", type="primary", use_container_width=True)
 
     # Populate Working Memory
     wm = WorkingMemory(patient_name=patient_name, age=age)
@@ -152,6 +175,13 @@ def main():
 
                         with st.expander("View Explanation Facility (Inference Trace)"):
                             st.markdown(res.reasoning_trace)
+                pdf_bytes = generate_diagnosis_pdf(wm, diagnoses)
+                st.download_button(
+                    label="📄 Download Diagnosis Report (PDF)",
+                    data=pdf_bytes,
+                    file_name=f"{wm.patient_name.replace(' ', '_')}_diagnosis.pdf",
+                    mime="application/pdf",
+                )
 
     with tab_hist:
         st.subheader("Saved Patient Diagnosis Log")

@@ -1,12 +1,21 @@
 """
 inference_engine.py
-Implements a Forward-Chaining Inference Engine with Certainty Factor (CF)
-scoring and an Explanation Facility for clinical auditability.
+Upgraded Forward-Chaining Inference Engine supporting 30+ multi-system rules,
+100% primary match bonuses, dynamic emergency modifiers, and urgency tie-breaking.
 """
 
 from dataclasses import dataclass, field
 from typing import List, Dict, Set
 from knowledge_base import DIAGNOSIS_RULES
+
+URGENCY_PRIORITY = {
+    "CRITICAL": 5,
+    "High": 4,
+    "Moderate-High": 3,
+    "Moderate": 2,
+    "Low-Moderate": 1,
+    "Low": 0,
+}
 
 
 @dataclass
@@ -42,8 +51,8 @@ class InferenceResult:
 class ForwardChainingEngine:
     """Evaluates production rules against Working Memory."""
 
-    def __init__(self, rules: List[Dict] = DIAGNOSIS_RULES):
-        self.rules = rules
+    def __init__(self, rules: List[Dict] = None):
+        self.rules = DIAGNOSIS_RULES if rules is None else rules
 
     def diagnose(self, wm: WorkingMemory) -> List[InferenceResult]:
         results: List[InferenceResult] = []
@@ -53,41 +62,51 @@ class ForwardChainingEngine:
             secondary = set(rule["secondary_symptoms"])
             risks = set(rule["risk_factors"])
 
-            matched_primary = list(primary.intersection(wm.symptoms))
-            matched_secondary = list(secondary.intersection(wm.symptoms))
-            matched_risks = list(risks.intersection(wm.medical_history))
-
-            # Rule firing threshold: At least 50% of primary symptoms must match
             if not primary:
                 continue
+
+            matched_primary = sorted(primary.intersection(wm.symptoms))
+            matched_secondary = sorted(secondary.intersection(wm.symptoms))
+            matched_risks = sorted(risks.intersection(wm.medical_history))
             primary_ratio = len(matched_primary) / len(primary)
 
+            # Minimum rule firing threshold: 50% of primary symptoms
             if primary_ratio >= 0.5:
-                # Calculate Certainty Factor (CF)
                 score = rule["base_confidence"] * primary_ratio
 
-                # Add weight for secondary symptoms (up to +0.15)
+                # Specificity bonus when all primary symptoms are present
+                if primary_ratio == 1.0:
+                    score += 0.05
+
+                # Secondary supporting symptoms weight (up to +0.15)
                 if secondary:
                     secondary_ratio = len(matched_secondary) / len(secondary)
                     score += 0.15 * secondary_ratio
 
-                # Add weight for medical history risk factors (up to +0.15)
+                # Medical history risk factor weight (up to +0.15)
                 if risks:
                     risk_ratio = len(matched_risks) / len(risks)
                     score += 0.15 * risk_ratio
 
-                # Age modifier for geriatric patients (>65) on respiratory/cardiac rules
-                if wm.age >= 65 and rule["category"] in [
-                    "Respiratory Infection",
-                    "Cardiovascular Emergency",
-                ]:
+                # Dynamic geriatric modifier for emergency/cardiopulmonary/neurological rules
+                is_high_risk_category = (
+                    "Emergency" in rule["category"]
+                    or "Respiratory" in rule["category"]
+                    or "Cardiovascular" in rule["category"]
+                )
+                if wm.age >= 65 and is_high_risk_category:
                     score += 0.05
 
-                # Cap certainty at 0.99 (100% certainty is avoided in clinical AI)
                 final_confidence = round(min(score, 0.99) * 100, 1)
 
                 trace = self._build_explanation(
-                    rule, matched_primary, matched_secondary, matched_risks, wm.age
+                    rule,
+                    matched_primary,
+                    matched_secondary,
+                    matched_risks,
+                    wm.age,
+                    primary_ratio == 1.0,
+                    is_high_risk_category,
                 )
 
                 results.append(
@@ -105,27 +124,54 @@ class ForwardChainingEngine:
                     )
                 )
 
-        # Sort hypotheses from highest confidence to lowest
-        results.sort(key=lambda r: r.confidence, reverse=True)
+        results.sort(
+            key=lambda result: (
+                -result.confidence,
+                -URGENCY_PRIORITY.get(result.urgency, -1),
+                result.disease,
+            )
+        )
         return results
 
     def _build_explanation(
         self,
         rule: Dict,
-        primary: List[str],
-        secondary: List[str],
-        risks: List[str],
+        matched_primary: List[str],
+        matched_secondary: List[str],
+        matched_risks: List[str],
         age: int,
+        all_primary_matched: bool,
+        is_high_risk_category: bool,
     ) -> str:
-        """Generates a human-readable logic trace for the Explanation Facility."""
-        lines = [f"Rule [{rule['rule_id']}] fired for **{rule['disease']}**:"]
-        lines.append(
-            f"- **Primary Symptoms Matched ({len(primary)}/{len(rule['primary_symptoms'])}):** {', '.join(primary)}"
-        )
-        if secondary:
-            lines.append(f"- **Supporting Symptoms:** {', '.join(secondary)}")
-        if risks:
-            lines.append(f"- **Medical History Risk Amplifiers:** {', '.join(risks)}")
-        if age >= 65 and rule["category"] in ["Respiratory Infection", "Cardiovascular Emergency"]:
-            lines.append("- **Demographic Modifier:** Patient age >= 65 increased clinical risk weight.")
-        return "\n".join(lines)
+        lines = [
+            f"**Rule fired:** {rule['rule_id']} ({rule['disease']})",
+            f"**Primary symptoms matched:** {', '.join(matched_primary) if matched_primary else 'None'}",
+        ]
+
+        if all_primary_matched:
+            lines.append("All primary symptoms were present (+5% specificity bonus).")
+        else:
+            lines.append(
+                f"{len(matched_primary)} of {len(set(rule['primary_symptoms']))} "
+                "primary symptoms were present."
+            )
+
+        if rule["secondary_symptoms"]:
+            lines.append(
+                "**Supporting symptoms matched:** "
+                f"{', '.join(matched_secondary) if matched_secondary else 'None'} "
+                f"({len(matched_secondary)} of {len(set(rule['secondary_symptoms']))})."
+            )
+
+        if rule["risk_factors"]:
+            lines.append(
+                "**Medical-history risk factors matched:** "
+                f"{', '.join(matched_risks) if matched_risks else 'None'} "
+                f"({len(matched_risks)} of {len(set(rule['risk_factors']))})."
+            )
+
+        if age >= 65 and is_high_risk_category:
+            lines.append("Geriatric high-risk modifier applied (+5%).")
+
+        lines.append(f"**Final confidence:** calculated from rule base confidence and matched factors.")
+        return "\n\n".join(lines)
