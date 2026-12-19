@@ -132,6 +132,16 @@ class ForwardChainingEngine:
             )
         )
         return results
+    
+    @staticmethod
+    def get_confidence_label(score: float) -> str:
+        """Convert a numeric confidence score (0-1 or 0-100) into a readable label."""
+        normalized = score * 100 if score <= 1.0 else score
+        if normalized >= 80:
+            return "High"
+        elif normalized >= 50:
+            return "Moderate"
+        return "Low"
 
     def _build_explanation(
         self,
