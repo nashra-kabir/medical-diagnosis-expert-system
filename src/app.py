@@ -83,6 +83,8 @@ def main():
         page_icon="🩺",
         layout="wide",
     )
+    if "diagnoses" not in st.session_state:
+        st.session_state["diagnoses"] = None
 
     st.title("🩺 MedLogic AI — Clinical Decision Support Expert System")
     st.caption(
@@ -124,7 +126,11 @@ def main():
         wm.assert_fact("symptom", s)
     for h in selected_history:
         wm.assert_fact("history", h)
-
+    
+    if diagnose_btn and selected_symptoms:
+        engine = ForwardChainingEngine()
+        st.session_state["diagnoses"] = engine.diagnose(wm)
+    
     # Main Workspace Tabs (Added Tab 4: Diagnosis History)
     tab_diag, tab_hist, tab_wm, tab_kb = st.tabs([
         "Differential Diagnosis",
@@ -135,10 +141,13 @@ def main():
 
     with tab_diag:
         if not selected_symptoms:
+            st.session_state["diagnoses"] = None
             st.info("Select patient symptoms and medical history from the left panel to begin inference.")
-        elif diagnose_btn or selected_symptoms:
+        elif st.session_state["diagnoses"] is None:
+            st.info("Click **Diagnose Patient** (or **Run Inference Engine**) in the left sidebar to generate the diagnosis.")
+        else:
             engine = ForwardChainingEngine()
-            diagnoses = engine.diagnose(wm)
+            diagnoses = st.session_state["diagnoses"]
 
             if not diagnoses:
                 st.error(
