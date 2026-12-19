@@ -68,7 +68,7 @@ def generate_diagnosis_pdf(wm, diagnoses):
     pdf.multi_cell(pdf.epw, 7, f"Medical History: {', '.join(format_label(h) for h in wm.medical_history) or 'None'}")
     pdf.ln(5)
 
-    for idx, res in enumerate(diagnoses, start=1):
+    for idx, res in enumerate(diagnoses[:5], start=1):
         pdf.set_font("Helvetica", "B", 12)
         pdf.cell(pdf.epw, 8, f"#{idx} {res.disease} ({res.confidence}% - Urgency: {res.urgency})", new_x="LMARGIN", new_y="NEXT")
         pdf.set_font("Helvetica", "", 10)

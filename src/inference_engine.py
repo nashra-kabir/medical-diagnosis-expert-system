@@ -5,7 +5,7 @@ Upgraded Forward-Chaining Inference Engine supporting 30+ multi-system rules,
 """
 
 from dataclasses import dataclass, field
-from typing import List, Dict, Set
+from typing import Dict, List, Optional, Set
 from knowledge_base import DIAGNOSIS_RULES
 
 URGENCY_PRIORITY = {
@@ -51,7 +51,7 @@ class InferenceResult:
 class ForwardChainingEngine:
     """Evaluates production rules against Working Memory."""
 
-    def __init__(self, rules: List[Dict] = None):
+    def __init__(self, rules: Optional[List[Dict]] = None):
         self.rules = DIAGNOSIS_RULES if rules is None else rules
 
     def diagnose(self, wm: WorkingMemory) -> List[InferenceResult]:
