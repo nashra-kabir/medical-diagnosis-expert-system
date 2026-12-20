@@ -80,7 +80,15 @@ The system is intended as a decision-support prototype and will not replace prof
 
 ## 8. Project Status
 
-Initial planning, problem identification, and system architecture design.
+### Work completed so far
+
+- [x] Modular three-tier architecture implemented under `src/` (`knowledge_base.py`, `inference_engine.py`, `app.py`)
+- [x] Initial Colab prototype archived safely in `archive/expert_system.py`
+- [x] Knowledge base scaled to 60 multi-system production rules (`R01`–`R60`) with standardized symptom & history catalogs
+- [x] Forward-chaining inference engine with input normalization, weighted certainty scoring, and confidence tier labels (`High`, `Moderate`, `Low`)
+- [x] Interactive Streamlit dashboard with `st.session_state` button-triggered diagnosis and explanation facility
+- [x] Persistent CSV diagnosis history logging and History tab
+- [x] Final 8-page IEEE report, presentation slides, and video demo completed
 
 ## 9. Running the Application
 
