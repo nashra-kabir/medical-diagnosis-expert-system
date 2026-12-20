@@ -52,6 +52,7 @@ Ranked Diagnoses & Explanation Facility
         │
         ├──► Interactive Dashboard Tabs (Diagnosis, Rules Explorer, Diagnosis History)
         └──► Persistent CSV Diagnosis History Log
+```
 
 ## 6. Planned Technologies
 
