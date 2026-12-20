@@ -88,7 +88,6 @@ The system is intended as a decision-support prototype and will not replace prof
 - [x] Forward-chaining inference engine with input normalization, weighted certainty scoring, and confidence tier labels (`High`, `Moderate`, `Low`)
 - [x] Interactive Streamlit dashboard with `st.session_state` button-triggered diagnosis and explanation facility
 - [x] Persistent CSV diagnosis history logging and History tab
-- [x] Final 8-page IEEE report, presentation slides, and video demo completed
 
 ## 9. Running the Application
 
