@@ -35,7 +35,19 @@ Patient Information → Knowledge Base → Inference Engine → Possible Conditi
 
 ## 6. Planned Technologies
 
-The programming language and implementation tools will be selected after reviewing the course requirements.
+**Python** is the core programming language powering the entire **MedLogic AI** application, supported by lightweight configuration, data, and documentation formats across the repository.
+
+### Core Programming Language & Framework
+
+- **Python:** Powers all application modules, including the 60-rule knowledge base (`src/knowledge_base.py`), the forward-chaining inference engine (`src/inference_engine.py`), the web interface (`src/app.py`), and the archived Colab prototype (`archive/expert_system.py`).
+- **Streamlit:** Provides the interactive multi-tab clinical dashboard and session-state management.
+
+### Configuration, Data & Documentation Formats
+
+- **TOML:** Configures the Streamlit UI theme and toolbar mode in `.streamlit/config.toml`.
+- **CSV:** Stores persistent patient diagnosis logs for the Diagnosis History tab.
+- **LaTeX (with TikZ):** Used to typeset the 8-page IEEE double-column project report and vector architecture diagrams.
+- **Markdown:** Used for repository documentation (`README.md`) and Pull Request summaries.
 
 GitHub will be used for project version control and team collaboration.
 
