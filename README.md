@@ -29,9 +29,29 @@ Identifying possible medical conditions requires analyzing different patient sym
 5. Possible Condition Suggestion Module
 6. Explanation and Safety Warning Module
 
-## 5. Initial System Architecture
+## 5. System Architecture
 
-Patient Information → Knowledge Base → Inference Engine → Possible Condition Suggestions → Explanation
+MedLogic AI follows a modular three-tier architecture inside `src/`, decoupling declarative knowledge, deductive reasoning, and the interactive web interface:
+
+```text
+Streamlit UI (src/app.py) [Button Trigger + st.session_state]
+        │
+        ▼
+Working Memory (Normalized Patient Symptoms & History)
+        │
+        ├──────────────────────────────┐
+        ▼                              │
+Forward-Chaining Inference Engine ◄────┘── Knowledge Base (src/knowledge_base.py)
+(src/inference_engine.py)                  • 60 Production Rules (R01–R60)
+• Input Normalization                      • Standardized Symptom & History Catalogs
+• Weighted Certainty Scoring
+• Conflict Resolution & Confidence Tiers
+        │
+        ▼
+Ranked Diagnoses & Explanation Facility
+        │
+        ├──► Interactive Dashboard Tabs (Diagnosis, Rules Explorer, Diagnosis History)
+        └──► Persistent CSV Diagnosis History Log
 
 ## 6. Planned Technologies
 
@@ -46,7 +66,7 @@ Patient Information → Knowledge Base → Inference Engine → Possible Conditi
 
 - **TOML:** Configures the Streamlit UI theme and toolbar mode in `.streamlit/config.toml`.
 - **CSV:** Stores persistent patient diagnosis logs for the Diagnosis History tab.
-- **LaTeX (with TikZ):** Used to typeset the 8-page IEEE double-column project report and vector architecture diagrams.
+- **LaTeX (with TikZ):** Used to typeset the IEEE double-column project report and vector architecture diagrams.
 - **Markdown:** Used for repository documentation (`README.md`) and Pull Request summaries.
 
 GitHub will be used for project version control and team collaboration.
